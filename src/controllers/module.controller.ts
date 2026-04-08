@@ -1,47 +1,45 @@
 import { Request, Response } from "express";
-import prisma from "../config/db";
+import { prisma } from "../config/db";
+import { sendError, sendSuccess } from "../utils/apiResponse";
+import { sendValidationError } from "../utils/validation";
+import {
+  moduleBySubjectParamsSchema,
+  moduleCreateSchema,
+} from "../validators/module.validator";
 
 export const moduleController = {
-  // ============================================================================
-  // ACCIÓN: crearModulo
-  // ============================================================================
   createModule: async (req: Request, res: Response): Promise<void> => {
     try {
-      const { title, subjectId, orderIndex } = req.body;
+      const parsedBody = moduleCreateSchema.safeParse(req.body);
 
-      // Ejecutar inserción en base de datos
+      if (!parsedBody.success) {
+        sendValidationError(res, parsedBody.error);
+        return;
+      }
+
       const newModule = await prisma.module.create({
-        data: {
-          title,
-          subjectId,
-          orderIndex: orderIndex || 0,
-        },
+        data: parsedBody.data,
       });
 
-      res.status(201).json({
-        success: true,
-        message: "Module created successfully",
-        data: newModule,
-      });
-    } catch (error) {
+      sendSuccess(res, 201, newModule, "Module created successfully.");
+    } catch (error: unknown) {
       console.error("Error in createModule:", error);
-      res
-        .status(500)
-        .json({ success: false, message: "Internal server error" });
+      sendError(res, 500, "Internal server error.");
     }
   },
 
-  // ============================================================================
-  // ACCIÓN: obtenerModulosPorMateria
-  // ============================================================================
   getModulesBySubject: async (req: Request, res: Response): Promise<void> => {
     try {
-      const { subjectId } = req.params;
+      const parsedParams = moduleBySubjectParamsSchema.safeParse(req.params);
 
-      // Extraer registros ordenados jerárquicamente
+      if (!parsedParams.success) {
+        sendValidationError(res, parsedParams.error);
+        return;
+      }
+
       const modules = await prisma.module.findMany({
         where: {
-          subjectId: String(subjectId),
+          subjectId: parsedParams.data.subjectId,
           isActive: true,
         },
         orderBy: {
@@ -56,15 +54,10 @@ export const moduleController = {
         },
       });
 
-      res.status(200).json({
-        success: true,
-        data: modules,
-      });
-    } catch (error) {
+      sendSuccess(res, 200, modules);
+    } catch (error: unknown) {
       console.error("Error in getModulesBySubject:", error);
-      res
-        .status(500)
-        .json({ success: false, message: "Internal server error" });
+      sendError(res, 500, "Internal server error.");
     }
   },
 };

@@ -1,17 +1,15 @@
-// Configurar el generador del cliente de base de datos
 generator client {
   provider = "prisma-client-js"
 }
 
-// Conectar con el motor de base de datos PostgreSQL
 datasource db {
   provider = "postgresql"
 }
+
 // -----------------------------------------------------------------------------
-// DEFINIR MODELOS DE DATOS
+// DATA MODELS
 // -----------------------------------------------------------------------------
 
-// Crear el modelo de Administrador (Acceso exclusivo para ti)
 model AdminUser {
   id        String   @id @default(uuid())
   email     String   @unique
@@ -20,42 +18,38 @@ model AdminUser {
   updatedAt DateTime @updatedAt
 }
 
-// Definir el modelo de Materias (Ej: Química, Matemáticas, Inglés)
 model Subject {
   id          String   @id @default(uuid())
   name        String   @unique
   description String?
-  colorHex    String   @default("#2c5282") // Colores de tu marca
-  iconName    String?  
+  colorHex    String   @default("#2c5282")
+  iconName    String?
   modules     Module[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
 
-// Construir el modelo de Módulos/Temas (Ej: Función Cuadrática, Tabla Periódica)
 model Module {
   id            String         @id @default(uuid())
   title         String
   subjectId     String
   subject       Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   contentBlocks ContentBlock[]
-  orderIndex    Int            @default(0) // Ordenar los módulos en el temario
+  orderIndex    Int            @default(0)
   isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @default(now()) @updatedAt
 }
 
-// Estructurar el modelo de Bloques de Contenido (LA MAGIA DE LA NEUROCIENCIA)
-// Aquí se guarda cada fragmento (texto, fórmula, gráfico) que aparecerá progresivamente
 model ContentBlock {
-  id               String   @id @default(uuid())
-  moduleId         String
-  module           Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
-  type             String   // Ej: "TEXT", "FORMULA", "GRAPHIC_2D", "GRAPHIC_3D"
-  contentPayload   Json     // Almacenar el contenido en formato JSON flexible
-  appearanceOrder  Int      // Determinar el orden exacto de aparición en pantalla
-  animationType    String   @default("fade-in") // Definir la transición de entrada
-  isHighlight      Boolean  @default(false) // Resaltar conceptos clave
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  id              String   @id @default(uuid())
+  moduleId        String
+  module          Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  type            String
+  contentPayload  Json
+  appearanceOrder Int
+  animationType   String   @default("fade-in")
+  isHighlight     Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }

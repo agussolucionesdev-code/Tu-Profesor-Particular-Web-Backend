@@ -1,31 +1,35 @@
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 import mainRouter from "./routes/index";
+import { env } from "./config/environment";
 
 // ============================================================================
-// CONFIGURACIÓN: Inicializar Express
+// CONFIGURATION: Express application
 // ============================================================================
 const app = express();
 
 // ============================================================================
-// 1. MIDDLEWARES GLOBALES (El "Traductor")
-// IMPORTANTE: Tienen que ir SIEMPRE antes de las rutas
+// GLOBAL MIDDLEWARES
 // ============================================================================
-app.use(cors());
+app.use(helmet());
 
-// Esta es la línea mágica que evita el error "undefined". Parsea el JSON a req.body
-app.use(express.json());
+app.use(
+  cors({
+    origin: env.CORS_ORIGIN,
+    credentials: true,
+  }),
+);
 
-// Por buenas prácticas, agregamos soporte para datos codificados en URL
+app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 
 // ============================================================================
-// 2. ENRUTAMIENTO PRINCIPAL
-// IMPORTANTE: Las rutas van DESPUÉS de que el body ya fue traducido
+// ROUTING
 // ============================================================================
 app.use("/api", mainRouter);
 
 // ============================================================================
-// EXPORTACIÓN
+// EXPORT
 // ============================================================================
 export default app;

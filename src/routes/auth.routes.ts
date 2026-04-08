@@ -1,19 +1,24 @@
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import { authController } from "../controllers/auth.controller";
 
 // ============================================================================
-// ACCIÓN: instanciarEnrutadorAutenticacion
+// ROUTER: Admin authentication
 // ============================================================================
 const authRouter = Router();
 
-// ============================================================================
-// ACCIÓN: definirRutaRegistrarAdmin
-// ============================================================================
-authRouter.post("/register", authController.registerAdmin);
+const loginRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many login attempts. Please try again later.",
+  },
+});
 
-// ============================================================================
-// ACCIÓN: definirRutaIniciarSesion
-// ============================================================================
-authRouter.post("/login", authController.loginAdmin);
+authRouter.post("/register", authController.registerAdmin);
+authRouter.post("/login", loginRateLimiter, authController.loginAdmin);
 
 export default authRouter;

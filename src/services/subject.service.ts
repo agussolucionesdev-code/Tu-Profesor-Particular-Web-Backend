@@ -1,20 +1,24 @@
-import { PrismaClient } from "@prisma/client";
-
-const prisma = new PrismaClient();
-
+import { Subject } from "@prisma/client";
+import { prisma } from "../config/db";
 export const subjectService = {
-  // Crear una nueva materia
-  create: async (name: string) => {
+  /**
+   * ACTION: Persist a new subject in the database
+   * @param name Subject identifier
+   * @returns Created Subject entity
+   */
+  create: async (name: string): Promise<Subject> => {
     return await prisma.subject.create({
       data: {
         name,
-        // Usamos por defecto el verde de tu marca si no se especifica
-        colorHex: "#589b71",
+        colorHex: "#589b71", // DEFAULT: Corporate brand primary color
       },
     });
   },
 
-  // Obtener todas las materias (para listarlas en el Dashboard)
+  /**
+   * ACTION: Fetch all subjects including their module counts
+   * @returns Array of Subject entities
+   */
   getAll: async () => {
     return await prisma.subject.findMany({
       include: {
@@ -22,7 +26,27 @@ export const subjectService = {
           select: { modules: true },
         },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+  },
+  /**
+   * ACTION: Update an existing subject
+   */
+  update: async (id: string, name: string) => {
+    return await prisma.subject.update({
+      where: { id },
+      data: { name },
+    });
+  },
+
+  /**
+   * ACTION: Delete a subject permanently (Cascades to Modules and ContentBlocks)
+   */
+  delete: async (id: string) => {
+    return await prisma.subject.delete({
+      where: { id },
     });
   },
 };

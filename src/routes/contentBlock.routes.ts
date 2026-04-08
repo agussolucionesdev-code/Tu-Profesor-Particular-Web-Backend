@@ -3,22 +3,16 @@ import { contentBlockController } from "../controllers/contentBlock.controller";
 import { authMiddleware } from "../middlewares/auth.middleware";
 
 // ============================================================================
-// ACCIÓN: instanciarEnrutadorBloques
+// ROUTER: Progressive content blocks
 // ============================================================================
 const contentBlockRouter = Router();
 
-// ============================================================================
-// ACCIÓN: definirRutaCrearBloqueProtegida
-// ============================================================================
 contentBlockRouter.post(
   "/",
   authMiddleware.verifyAdmin,
   contentBlockController.createContentBlock,
 );
 
-// ============================================================================
-// ACCIÓN: definirRutaObtenerBloquesPublica
-// ============================================================================
 contentBlockRouter.get(
   "/module/:moduleId",
   contentBlockController.getContentBlocksByModule,

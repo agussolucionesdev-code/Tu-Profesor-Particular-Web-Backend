@@ -1,75 +1,65 @@
 import { Request, Response } from "express";
-import prisma from "../config/db";
+import { Prisma } from "@prisma/client";
+import { prisma } from "../config/db";
+import { sendError, sendSuccess } from "../utils/apiResponse";
+import { sendValidationError } from "../utils/validation";
+import {
+  contentBlockCreateSchema,
+  contentBlocksByModuleParamsSchema,
+} from "../validators/contentBlock.validator";
 
 export const contentBlockController = {
-  // ============================================================================
-  // ACCIÓN: crearBloqueContenido
-  // ============================================================================
   createContentBlock: async (req: Request, res: Response): Promise<void> => {
     try {
-      const {
-        moduleId,
-        type,
-        contentPayload,
-        appearanceOrder,
-        animationType,
-        isHighlight,
-      } = req.body;
+      const parsedBody = contentBlockCreateSchema.safeParse(req.body);
 
-      // Ejecutar inserción en base de datos asegurando tipos correctos
+      if (!parsedBody.success) {
+        sendValidationError(res, parsedBody.error);
+        return;
+      }
+
       const newBlock = await prisma.contentBlock.create({
         data: {
-          moduleId: String(moduleId),
-          type: String(type),
-          contentPayload, // JSON dinámico (texto, fórmulas, coordenadas)
-          appearanceOrder: Number(appearanceOrder),
-          animationType: animationType ? String(animationType) : "fade-in",
-          isHighlight: Boolean(isHighlight),
+          ...parsedBody.data,
+          contentPayload: parsedBody.data
+            .contentPayload as Prisma.InputJsonValue,
         },
       });
 
-      res.status(201).json({
-        success: true,
-        message: "Content block created successfully",
-        data: newBlock,
-      });
-    } catch (error) {
+      sendSuccess(res, 201, newBlock, "Content block created successfully.");
+    } catch (error: unknown) {
       console.error("Error in createContentBlock:", error);
-      res
-        .status(500)
-        .json({ success: false, message: "Internal server error" });
+      sendError(res, 500, "Internal server error.");
     }
   },
 
-  // ============================================================================
-  // ACCIÓN: obtenerBloquesPorModulo
-  // ============================================================================
   getContentBlocksByModule: async (
     req: Request,
     res: Response,
   ): Promise<void> => {
     try {
-      const { moduleId } = req.params;
+      const parsedParams = contentBlocksByModuleParamsSchema.safeParse(
+        req.params,
+      );
 
-      // Extraer bloques de contenido ordenados por su secuencia de aparición
+      if (!parsedParams.success) {
+        sendValidationError(res, parsedParams.error);
+        return;
+      }
+
       const contentBlocks = await prisma.contentBlock.findMany({
         where: {
-          moduleId: String(moduleId),
+          moduleId: parsedParams.data.moduleId,
         },
         orderBy: {
           appearanceOrder: "asc",
         },
       });
 
-      res.status(200).json({
-        success: true,
-        data: contentBlocks,
-      });
-    } catch (error) {
+      sendSuccess(res, 200, contentBlocks);
+    } catch (error: unknown) {
       console.error("Error in getContentBlocksByModule:", error);
-      res
-        .status(500)
-        .json({ success: false, message: "Internal server error" });
+      sendError(res, 500, "Internal server error.");
     }
   },
 };

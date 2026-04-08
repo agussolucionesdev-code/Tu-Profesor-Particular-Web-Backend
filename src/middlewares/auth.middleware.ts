@@ -1,47 +1,50 @@
 import { Request, Response, NextFunction } from "express";
-import jwt from "jsonwebtoken";
+import jwt, { JwtPayload } from "jsonwebtoken";
+import { env } from "../config/environment";
+import { sendError } from "../utils/apiResponse";
 
-// ============================================================================
-// ACCIÓN: extenderInterfazPeticion
-// Propósito: Permitir que TypeScript acepte datos inyectados en la petición
-// ============================================================================
+export type AdminTokenPayload = JwtPayload & {
+  id: string;
+  role: "ADMIN";
+};
+
 export interface AuthRequest extends Request {
-  adminData?: any;
+  adminData?: AdminTokenPayload;
 }
 
+const isAdminTokenPayload = (payload: unknown): payload is AdminTokenPayload => {
+  return (
+    typeof payload === "object" &&
+    payload !== null &&
+    "id" in payload &&
+    typeof payload.id === "string" &&
+    "role" in payload &&
+    payload.role === "ADMIN"
+  );
+};
+
 export const authMiddleware = {
-  // ============================================================================
-  // ACCIÓN: verificarTokenAcceso
-  // Propósito: Validar la identidad del administrador antes de ejecutar la acción
-  // ============================================================================
   verifyAdmin: (req: AuthRequest, res: Response, next: NextFunction): void => {
     try {
-      // Extraer cabecera de autorización
       const authHeader = req.headers.authorization;
 
-      // Verificar existencia de la cabecera y el formato Bearer
       if (!authHeader || !authHeader.startsWith("Bearer ")) {
-        res.status(401).json({
-          success: false,
-          message: "Access denied. No token provided.",
-        });
+        sendError(res, 401, "Access denied. No token provided.");
         return;
       }
 
-      // Aislar el token de la cadena
       const token = authHeader.split(" ")[1];
-      const secret = process.env.JWT_SECRET || "fallback_secret";
+      const decoded = jwt.verify(token, env.JWT_SECRET);
 
-      // Validar firma criptográfica
-      const decoded = jwt.verify(token, secret);
+      if (!isAdminTokenPayload(decoded)) {
+        sendError(res, 401, "Invalid token payload.");
+        return;
+      }
+
       req.adminData = decoded;
-
-      // Habilitar avance al siguiente controlador
       next();
-    } catch (error) {
-      res
-        .status(401)
-        .json({ success: false, message: "Invalid or expired token." });
+    } catch (error: unknown) {
+      sendError(res, 401, "Invalid or expired token.");
     }
   },
 };
