@@ -14,5 +14,6 @@ moduleRouter.post(
 );
 
 moduleRouter.get("/subject/:subjectId", moduleController.getModulesBySubject);
+moduleRouter.get("/course/:courseId", moduleController.getModulesByCourse);
 
 export default moduleRouter;
