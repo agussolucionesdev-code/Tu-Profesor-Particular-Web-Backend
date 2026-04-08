@@ -21,10 +21,32 @@ export const contentBlockCreateSchema = z.object({
   isHighlight: z.boolean().default(false),
 });
 
+export const contentBlockUpdateSchema = contentBlockCreateSchema
+  .omit({ moduleId: true, lessonId: true })
+  .partial()
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "At least one content block field must be provided.",
+  });
+
+export const contentBlockIdParamsSchema = z.object({
+  id: z.string().uuid(),
+});
+
 export const contentBlocksByModuleParamsSchema = z.object({
   moduleId: z.string().uuid(),
 });
 
 export const contentBlocksByLessonParamsSchema = z.object({
   lessonId: z.string().uuid(),
+});
+
+export const contentBlockReorderSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        appearanceOrder: z.coerce.number().int().min(0),
+      }),
+    )
+    .min(1),
 });

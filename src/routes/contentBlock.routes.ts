@@ -18,10 +18,28 @@ contentBlockRouter.get(
   contentBlockController.getContentBlocksByModule,
 );
 
+contentBlockRouter.patch(
+  "/lesson/:lessonId/reorder",
+  authMiddleware.verifyAdmin,
+  contentBlockController.reorderLessonContentBlocks,
+);
+
 contentBlockRouter.get(
   "/lesson/:lessonId",
   authMiddleware.verifyAdmin,
   contentBlockController.getContentBlocksByLesson,
+);
+
+contentBlockRouter.put(
+  "/:id",
+  authMiddleware.verifyAdmin,
+  contentBlockController.updateContentBlock,
+);
+
+contentBlockRouter.delete(
+  "/:id",
+  authMiddleware.verifyAdmin,
+  contentBlockController.deleteContentBlock,
 );
 
 export default contentBlockRouter;
