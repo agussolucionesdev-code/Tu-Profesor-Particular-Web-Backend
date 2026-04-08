@@ -7,7 +7,55 @@ datasource db {
 }
 
 // -----------------------------------------------------------------------------
-// DATA MODELS
+// ENUMS
+// -----------------------------------------------------------------------------
+
+enum UserRole {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum ContentBlockType {
+  TEXT
+  FORMULA
+  IMAGE
+  VIDEO
+  CALLOUT
+  QUIZ
+  GRAPHIC_2D
+  GRAPHIC_3D
+}
+
+enum AssessmentQuestionType {
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  SHORT_ANSWER
+}
+
+enum MediaAssetType {
+  IMAGE
+  VIDEO
+  AUDIO
+  DOCUMENT
+  THREE_D_MODEL
+  TEXTURE
+}
+
+// -----------------------------------------------------------------------------
+// IDENTITY
 // -----------------------------------------------------------------------------
 
 model AdminUser {
@@ -18,6 +66,33 @@ model AdminUser {
   updatedAt DateTime @updatedAt
 }
 
+model User {
+  id                 String              @id @default(uuid())
+  email              String              @unique
+  passwordHash       String
+  firstName          String?
+  lastName           String?
+  role               UserRole            @default(STUDENT)
+  isActive           Boolean             @default(true)
+  avatarAssetId      String?
+  avatarAsset        MediaAsset?         @relation("UserAvatar", fields: [avatarAssetId], references: [id], onDelete: SetNull)
+  enrollments        Enrollment[]
+  lessonProgress     LessonProgress[]
+  assessmentAttempts AssessmentAttempt[]
+  uploadedAssets     MediaAsset[]        @relation("UploadedAssets")
+  createdCourses     Course[]            @relation("CourseCreator")
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  @@index([role])
+  @@index([isActive])
+  @@index([avatarAssetId])
+}
+
+// -----------------------------------------------------------------------------
+// ACADEMIC CATALOG
+// -----------------------------------------------------------------------------
+
 model Subject {
   id          String   @id @default(uuid())
   name        String   @unique
@@ -25,8 +100,34 @@ model Subject {
   colorHex    String   @default("#2c5282")
   iconName    String?
   modules     Module[]
+  courses     Course[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+model Course {
+  id               String        @id @default(uuid())
+  subjectId        String
+  subject          Subject       @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  title            String
+  slug             String        @unique
+  summary          String?
+  description      String?
+  status           PublishStatus @default(DRAFT)
+  level            String?
+  estimatedMinutes Int?
+  thumbnailAssetId String?
+  thumbnailAsset   MediaAsset?   @relation("CourseThumbnail", fields: [thumbnailAssetId], references: [id], onDelete: SetNull)
+  createdById      String?
+  createdBy        User?         @relation("CourseCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  modules          Module[]
+  enrollments      Enrollment[]
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([subjectId])
+  @@index([status])
+  @@index([createdById])
 }
 
 model Module {
@@ -34,22 +135,218 @@ model Module {
   title         String
   subjectId     String
   subject       Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  courseId      String?
+  course        Course?        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons       Lesson[]
   contentBlocks ContentBlock[]
   orderIndex    Int            @default(0)
+  status        PublishStatus  @default(DRAFT)
   isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @default(now()) @updatedAt
+
+  @@index([subjectId])
+  @@index([courseId])
+  @@index([status])
+  @@index([orderIndex])
+}
+
+model Lesson {
+  id               String           @id @default(uuid())
+  moduleId         String
+  module           Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  title            String
+  slug             String
+  summary          String?
+  orderIndex       Int              @default(0)
+  status           PublishStatus    @default(DRAFT)
+  estimatedMinutes Int?
+  contentBlocks    ContentBlock[]
+  progressRecords  LessonProgress[]
+  assessments      Assessment[]
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@unique([moduleId, slug])
+  @@index([moduleId])
+  @@index([status])
+  @@index([orderIndex])
 }
 
 model ContentBlock {
-  id              String   @id @default(uuid())
+  id              String           @id @default(uuid())
   moduleId        String
-  module          Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
-  type            String
+  module          Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  lessonId        String?
+  lesson          Lesson?          @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  type            ContentBlockType
   contentPayload  Json
   appearanceOrder Int
-  animationType   String   @default("fade-in")
-  isHighlight     Boolean  @default(false)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  animationType   String           @default("fade-in")
+  isHighlight     Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([moduleId])
+  @@index([lessonId])
+  @@index([type])
+  @@index([appearanceOrder])
+}
+
+// -----------------------------------------------------------------------------
+// LEARNER JOURNEY
+// -----------------------------------------------------------------------------
+
+model Enrollment {
+  id          String           @id @default(uuid())
+  studentId   String
+  student     User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  courseId    String
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  status      EnrollmentStatus @default(ACTIVE)
+  startedAt   DateTime         @default(now())
+  completedAt DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([studentId, courseId])
+  @@index([courseId])
+  @@index([status])
+}
+
+model LessonProgress {
+  id              String    @id @default(uuid())
+  studentId       String
+  student         User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  lessonId        String
+  lesson          Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  completed       Boolean   @default(false)
+  completedAt     DateTime?
+  lastBlockOrder  Int       @default(0)
+  progressPercent Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([studentId, lessonId])
+  @@index([lessonId])
+  @@index([completed])
+}
+
+// -----------------------------------------------------------------------------
+// ASSESSMENTS
+// -----------------------------------------------------------------------------
+
+model Assessment {
+  id           String               @id @default(uuid())
+  lessonId     String
+  lesson       Lesson               @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  title        String
+  description  String?
+  passingScore Int                  @default(70)
+  orderIndex   Int                  @default(0)
+  questions    AssessmentQuestion[]
+  attempts     AssessmentAttempt[]
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  @@index([lessonId])
+  @@index([orderIndex])
+}
+
+model AssessmentQuestion {
+  id            String                   @id @default(uuid())
+  assessmentId  String
+  assessment    Assessment               @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  type          AssessmentQuestionType
+  promptPayload Json
+  explanation   String?
+  orderIndex    Int                      @default(0)
+  points        Int                      @default(1)
+  answerOptions AssessmentAnswerOption[]
+  responses     AssessmentResponse[]
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+
+  @@index([assessmentId])
+  @@index([orderIndex])
+}
+
+model AssessmentAnswerOption {
+  id         String               @id @default(uuid())
+  questionId String
+  question   AssessmentQuestion   @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  label      String
+  isCorrect  Boolean              @default(false)
+  orderIndex Int                  @default(0)
+  responses  AssessmentResponse[]
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+
+  @@index([questionId])
+  @@index([orderIndex])
+}
+
+model AssessmentAttempt {
+  id           String               @id @default(uuid())
+  assessmentId String
+  assessment   Assessment           @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  studentId    String
+  student      User                 @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  score        Int                  @default(0)
+  passed       Boolean              @default(false)
+  submittedAt  DateTime?
+  responses    AssessmentResponse[]
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  @@index([assessmentId])
+  @@index([studentId])
+  @@index([passed])
+}
+
+model AssessmentResponse {
+  id               String                  @id @default(uuid())
+  attemptId        String
+  attempt          AssessmentAttempt       @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId       String
+  question         AssessmentQuestion      @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  selectedOptionId String?
+  selectedOption   AssessmentAnswerOption? @relation(fields: [selectedOptionId], references: [id], onDelete: SetNull)
+  answerPayload    Json?
+  isCorrect        Boolean                 @default(false)
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+
+  @@unique([attemptId, questionId])
+  @@index([questionId])
+  @@index([selectedOptionId])
+}
+
+// -----------------------------------------------------------------------------
+// MEDIA
+// -----------------------------------------------------------------------------
+
+model MediaAsset {
+  id                  String         @id @default(uuid())
+  type                MediaAssetType
+  title               String
+  altText             String?
+  sourceUrl           String?
+  storageKey          String?
+  mimeType            String?
+  sizeBytes           Int?
+  width               Int?
+  height              Int?
+  durationSeconds     Int?
+  license             String?
+  attribution         String?
+  uploadedById        String?
+  uploadedBy          User?          @relation("UploadedAssets", fields: [uploadedById], references: [id], onDelete: SetNull)
+  avatarForUsers      User[]         @relation("UserAvatar")
+  thumbnailForCourses Course[]       @relation("CourseThumbnail")
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  @@index([type])
+  @@index([uploadedById])
 }

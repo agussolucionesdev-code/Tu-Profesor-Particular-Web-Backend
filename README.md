@@ -41,3 +41,7 @@ npm.cmd run prisma:migrate
 - Keep controllers thin and move reusable business logic into services.
 - Return consistent JSON responses through `src/utils/apiResponse.ts`.
 - Do not expose unrestricted admin registration in production.
+
+## Domain Documentation
+
+- Phase 1 LMS domain notes: `docs/phase-1-lms-domain.md`
