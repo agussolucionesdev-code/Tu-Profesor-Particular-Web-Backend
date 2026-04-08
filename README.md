@@ -45,3 +45,4 @@ npm.cmd run prisma:migrate
 ## Domain Documentation
 
 - Phase 1 LMS domain notes: `docs/phase-1-lms-domain.md`
+- Phase 2 core API notes: `docs/phase-2-core-apis.md`

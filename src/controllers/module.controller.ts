@@ -18,6 +18,16 @@ export const moduleController = {
         return;
       }
 
+      const subjectExists = await prisma.subject.findUnique({
+        where: { id: parsedBody.data.subjectId },
+        select: { id: true },
+      });
+
+      if (!subjectExists) {
+        sendError(res, 404, "Subject not found.");
+        return;
+      }
+
       const newModule = await prisma.module.create({
         data: parsedBody.data,
       });

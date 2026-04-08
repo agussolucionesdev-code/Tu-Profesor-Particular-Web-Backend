@@ -19,6 +19,16 @@ export const contentBlockController = {
         return;
       }
 
+      const moduleExists = await prisma.module.findUnique({
+        where: { id: parsedBody.data.moduleId },
+        select: { id: true },
+      });
+
+      if (!moduleExists) {
+        sendError(res, 404, "Module not found.");
+        return;
+      }
+
       const newBlock = await prisma.contentBlock.create({
         data: {
           ...parsedBody.data,
