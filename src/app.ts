@@ -3,6 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import mainRouter from "./routes/index";
 import { env } from "./config/environment";
+import { errorMiddleware } from "./middlewares/error.middleware";
 
 // ============================================================================
 // CONFIGURATION: Express application
@@ -28,6 +29,7 @@ app.use(express.urlencoded({ extended: true }));
 // ROUTING
 // ============================================================================
 app.use("/api", mainRouter);
+app.use(errorMiddleware);
 
 // ============================================================================
 // EXPORT

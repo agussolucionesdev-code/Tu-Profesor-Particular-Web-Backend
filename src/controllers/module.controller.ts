@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { prisma } from "../config/db";
 import { sendError, sendSuccess } from "../utils/apiResponse";
+import { isPrismaKnownRequestError } from "../utils/prismaError";
 import { sendValidationError } from "../utils/validation";
 import {
   moduleBySubjectParamsSchema,
@@ -23,6 +24,11 @@ export const moduleController = {
 
       sendSuccess(res, 201, newModule, "Module created successfully.");
     } catch (error: unknown) {
+      if (isPrismaKnownRequestError(error, "P2003")) {
+        sendError(res, 404, "Subject not found.");
+        return;
+      }
+
       console.error("Error in createModule:", error);
       sendError(res, 500, "Internal server error.");
     }

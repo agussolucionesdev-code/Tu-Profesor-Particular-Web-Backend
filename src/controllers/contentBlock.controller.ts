@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../config/db";
 import { sendError, sendSuccess } from "../utils/apiResponse";
+import { isPrismaKnownRequestError } from "../utils/prismaError";
 import { sendValidationError } from "../utils/validation";
 import {
   contentBlockCreateSchema,
@@ -28,6 +29,11 @@ export const contentBlockController = {
 
       sendSuccess(res, 201, newBlock, "Content block created successfully.");
     } catch (error: unknown) {
+      if (isPrismaKnownRequestError(error, "P2003")) {
+        sendError(res, 404, "Module not found.");
+        return;
+      }
+
       console.error("Error in createContentBlock:", error);
       sendError(res, 500, "Internal server error.");
     }
