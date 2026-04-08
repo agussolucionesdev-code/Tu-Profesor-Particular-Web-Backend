@@ -13,6 +13,7 @@ export const contentBlockTypeSchema = z.enum([
 
 export const contentBlockCreateSchema = z.object({
   moduleId: z.string().uuid(),
+  lessonId: z.string().uuid().optional(),
   type: contentBlockTypeSchema,
   contentPayload: z.record(z.string(), z.unknown()),
   appearanceOrder: z.coerce.number().int().min(0),
@@ -22,4 +23,8 @@ export const contentBlockCreateSchema = z.object({
 
 export const contentBlocksByModuleParamsSchema = z.object({
   moduleId: z.string().uuid(),
+});
+
+export const contentBlocksByLessonParamsSchema = z.object({
+  lessonId: z.string().uuid(),
 });

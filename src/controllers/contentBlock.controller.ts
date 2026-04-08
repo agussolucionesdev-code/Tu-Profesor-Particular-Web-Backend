@@ -6,6 +6,7 @@ import { isPrismaKnownRequestError } from "../utils/prismaError";
 import { sendValidationError } from "../utils/validation";
 import {
   contentBlockCreateSchema,
+  contentBlocksByLessonParamsSchema,
   contentBlocksByModuleParamsSchema,
 } from "../validators/contentBlock.validator";
 
@@ -29,9 +30,25 @@ export const contentBlockController = {
         return;
       }
 
+      if (parsedBody.data.lessonId) {
+        const lessonExists = await prisma.lesson.findFirst({
+          where: {
+            id: parsedBody.data.lessonId,
+            moduleId: parsedBody.data.moduleId,
+          },
+          select: { id: true },
+        });
+
+        if (!lessonExists) {
+          sendError(res, 404, "Lesson not found for the selected module.");
+          return;
+        }
+      }
+
       const newBlock = await prisma.contentBlock.create({
         data: {
           ...parsedBody.data,
+          lessonId: parsedBody.data.lessonId ?? null,
           contentPayload: parsedBody.data
             .contentPayload as Prisma.InputJsonValue,
         },
@@ -75,6 +92,36 @@ export const contentBlockController = {
       sendSuccess(res, 200, contentBlocks);
     } catch (error: unknown) {
       console.error("Error in getContentBlocksByModule:", error);
+      sendError(res, 500, "Internal server error.");
+    }
+  },
+
+  getContentBlocksByLesson: async (
+    req: Request,
+    res: Response,
+  ): Promise<void> => {
+    try {
+      const parsedParams = contentBlocksByLessonParamsSchema.safeParse(
+        req.params,
+      );
+
+      if (!parsedParams.success) {
+        sendValidationError(res, parsedParams.error);
+        return;
+      }
+
+      const contentBlocks = await prisma.contentBlock.findMany({
+        where: {
+          lessonId: parsedParams.data.lessonId,
+        },
+        orderBy: {
+          appearanceOrder: "asc",
+        },
+      });
+
+      sendSuccess(res, 200, contentBlocks);
+    } catch (error: unknown) {
+      console.error("Error in getContentBlocksByLesson:", error);
       sendError(res, 500, "Internal server error.");
     }
   },

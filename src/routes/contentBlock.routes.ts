@@ -18,4 +18,10 @@ contentBlockRouter.get(
   contentBlockController.getContentBlocksByModule,
 );
 
+contentBlockRouter.get(
+  "/lesson/:lessonId",
+  authMiddleware.verifyAdmin,
+  contentBlockController.getContentBlocksByLesson,
+);
+
 export default contentBlockRouter;
